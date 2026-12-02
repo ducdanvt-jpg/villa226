@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="226 Villa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script>const FB_BAN="2026-11-27 10:30";</script>
+<script>const FB_BAN="2026-12-02 08:14";</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2768,10 +2768,9 @@ async function ddLayIp() {
     async () => { const t = await (await fetch("https://www.cloudflare.com/cdn-cgi/trace", { cache: "no-store" })).text(); const m = /^ip=(.+)$/m.exec(t); return m && m[1]; },
     async () => (await (await fetch("https://api64.ipify.org?format=json", { cache: "no-store" })).json()).ip,
   ];
-  for (const f of nguon) {
-    try { const ip = await Promise.race([f(), new Promise((_, no) => setTimeout(() => no(0), 6000))]); if (ip) return String(ip).trim(); } catch (e) {}
-  }
-  return "";
+  /* hỏi cả ba nguồn cùng lúc, lấy hết địa chỉ (IPv4 lẫn IPv6): máy văn phòng chặn một nguồn thì nguồn khác trả về địa chỉ khác loại, so một địa chỉ là hụt (2/12/2026) */
+  const kq = await Promise.all(nguon.map(async (f) => { try { const ip = await Promise.race([f(), new Promise((_, no) => setTimeout(() => no(0), 6000))]); return ip ? String(ip).trim() : ""; } catch (e) { return ""; } }));
+  return [...new Set(kq.filter(Boolean))];
 }
 /* địa chỉ của iCloud Private Relay (Apple) thay IP thật của wifi, đăng ký hay so với nó đều sai */
 const ddLaRelay = (ip) => /^172\.(22[4-9]|23\d)\./.test(ip) || /^104\.28\./.test(ip) || /^2a02:26f7:/i.test(ip) || /^2a09:bac/i.test(ip);
@@ -2806,11 +2805,12 @@ async function ddBam(btn, loai) {
   try {
     await ddTaiWifi();
     if (!DD_WIFI.length) { toast("Chưa có mạng wifi nào được đăng ký. Nhờ quản lý thêm ở tab Dữ liệu."); return; }
-    const ip = await ddLayIp();
-    if (!ip) { toast("Không lấy được địa chỉ mạng. Kiểm tra kết nối rồi thử lại."); return; }
-    const w = DD_WIFI.find((x) => ddChuanIp(x.ip) === ddChuanIp(ip));
-    if (!w && ddLaRelay(ip)) { alert(DD_RELAY); return; }
-    if (!w) { toast("Bạn chưa bắt wifi của villa (đang dùng 4G hoặc mạng khác). Bật wifi villa rồi thử lại."); return; }
+    const ips = await ddLayIp();
+    if (!ips.length) { toast("Không lấy được địa chỉ mạng. Kiểm tra kết nối rồi thử lại."); return; }
+    const w = DD_WIFI.find((x) => ips.some((i) => ddChuanIp(x.ip) === ddChuanIp(i)));
+    if (!w && ips.some(ddLaRelay)) { alert(DD_RELAY); return; }
+    if (!w) { alert("Bạn chưa bắt wifi của villa (đang dùng 4G hoặc mạng khác). Bật wifi villa rồi thử lại.\n\nNếu đang đúng wifi công ty mà vẫn báo thế này, chụp màn hình gửi quản lý. Địa chỉ mạng máy bạn: " + ips.join(" / ")); return; }
+    const ip = ips.find((i) => ddChuanIp(w.ip) === ddChuanIp(i)) || ips[0];
     const id = ddNgay() + "_" + me.id, t = new Date();
     if (loai === "vao") {
       const d = { id, ngay: ddNgay(), staffId: me.id, ten: me.ten || "", email: FB.email, villa: w.villa || me.villa || "", vao: t.toISOString(), vaoMs: t.getTime(), wifiId: w.id, wifiTen: w.ten || "", ip };
@@ -2853,7 +2853,8 @@ function ddVeQl() {
 }
 async function ddThemMang(ev) {
   const btn = ev.target; btn.disabled = true; const lbl = btn.textContent; btn.textContent = "Đang lấy địa chỉ mạng…";
-  const ip = await ddLayIp(); btn.disabled = false; btn.textContent = lbl;
+  const ips = await ddLayIp(); btn.disabled = false; btn.textContent = lbl;
+  const ip = ips.find((i) => !i.includes(":")) || ips[0];   /* đăng ký ưu tiên IPv4 */
   if (!ip) return toast("Không lấy được địa chỉ mạng, thử lại.");
   if (ddLaRelay(ip)) return alert("Địa chỉ "+ip+" là của iCloud Private Relay, không phải wifi villa, nên chưa lưu. "+DD_RELAY);
   const vs = VILLAS.slice().sort((a, b) => (a.thuTu || 99) - (b.thuTu || 99));
