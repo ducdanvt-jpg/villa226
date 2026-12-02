@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="226 Villa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script>const FB_BAN="2026-12-02 08:14";</script>
+<script>const FB_BAN="2026-12-02 08:52";</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -2807,8 +2807,25 @@ async function ddBam(btn, loai) {
     if (!DD_WIFI.length) { toast("Chưa có mạng wifi nào được đăng ký. Nhờ quản lý thêm ở tab Dữ liệu."); return; }
     const ips = await ddLayIp();
     if (!ips.length) { toast("Không lấy được địa chỉ mạng. Kiểm tra kết nối rồi thử lại."); return; }
-    const w = DD_WIFI.find((x) => ips.some((i) => ddChuanIp(x.ip) === ddChuanIp(i)));
+    let w = DD_WIFI.find((x) => ips.some((i) => ddChuanIp(x.ip) === ddChuanIp(i)));
     if (!w && ips.some(ddLaRelay)) { alert(DD_RELAY); return; }
+    /* modem văn phòng đổi địa chỉ (IP động): quản lý đang ở văn phòng bấm một lần là cập nhật cho cả công ty (2/12/2026).
+       Ghi đè hai dòng cố định wifi/tudong4 và wifi/tudong6 nên địa chỉ cũ không sót lại. */
+    if (!w && isMgr()) {
+      if (!confirm("Mạng đang dùng không khớp mạng đã đăng ký. Có thể modem văn phòng vừa đổi địa chỉ.\n\nChỉ bấm OK khi bạn ĐANG Ở VĂN PHÒNG và máy đang bắt wifi công ty (không phải 4G, không phải wifi nhà). Bấm OK thì cả công ty sẽ điểm danh theo mạng này.\n\nĐịa chỉ mạng máy bạn: " + ips.join(" / "))) return;
+      try {
+        const luc = now(), ghi = [];
+        for (const [k, la6] of [["tudong4", false], ["tudong6", true]]) {
+          const i = ips.find((x) => x.includes(":") === la6); if (!i) continue;
+          const cu = DD_WIFI.find((x) => x.id === k);
+          ghi.push(db.doc("wifi/" + k).set({ id: k, ten: "Văn phòng 226" + (la6 ? " (IPv6)" : ""), ip: i, villa: "", tao: luc, email: FB.email, tuDong: true, ipCu: (cu && cu.ip) || "" }));
+        }
+        await Promise.all(ghi); await ddTaiWifi();
+        w = DD_WIFI.find((x) => ips.some((i) => ddChuanIp(x.ip) === ddChuanIp(i)));
+        if (w) toast("Đã cập nhật mạng văn phòng. Mọi người bấm điểm danh lại là được.");
+      } catch (e) { console.error(e); alert("Chưa cập nhật được mạng (tài khoản chưa có quyền quản lý). Chụp màn hình gửi anh Dần. Địa chỉ mạng máy bạn: " + ips.join(" / ")); return; }
+      if (!w) return;
+    }
     if (!w) { alert("Bạn chưa bắt wifi của villa (đang dùng 4G hoặc mạng khác). Bật wifi villa rồi thử lại.\n\nNếu đang đúng wifi công ty mà vẫn báo thế này, chụp màn hình gửi quản lý. Địa chỉ mạng máy bạn: " + ips.join(" / ")); return; }
     const ip = ips.find((i) => ddChuanIp(w.ip) === ddChuanIp(i)) || ips[0];
     const id = ddNgay() + "_" + me.id, t = new Date();
