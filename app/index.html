@@ -879,7 +879,9 @@ function dxGhi(o){try{localStorage.setItem(dxKey(),JSON.stringify(o))}catch(e){}
 function tbCuaViec(t,o){
   const me=myStaff();if(!me||!t||t.trangThai==="huy")return[];const toi=meId();
   const td=Array.isArray(t.traoDoi)?t.traoDoi:[];
-  const lq=t.giaoCho===me.id||t.nguoiGiao===toi||td.some(x=>x.ai===toi);
+  /* 3/12/2026: việc app tự tạo ghi tên người mở app làm người giao, đó không phải việc mình giao thật: không tính vào chuông */
+  const tuTaoT=/^Tự tạo/.test(((Array.isArray(t.lichSu)&&t.lichSu[0])||{}).hd||"");
+  const lq=t.giaoCho===me.id||(t.nguoiGiao===toi&&!tuTaoT)||td.some(x=>x.ai===toi);
   const tr=me.vaiTro==="truong"&&trongBp(me,bpOf(t));
   if(!lq&&!tr)return[];
   const moc=o[t.id]&&o[t.id]>o._moc?o[t.id]:o._moc;const ds=[];
@@ -1473,7 +1475,7 @@ function renderNhanVien(){
 
 /* ---------- phiếu (sheet) ---------- */
 function openSheet(state){sheetState=state;$("#scrim").hidden=false;refreshSheet()}
-function closeSheet(){sheetState=null;$("#scrim").hidden=true;$("#sheet").innerHTML=""}
+function closeSheet(){if(sheetState&&sheetState.type==="tb"&&tbDs().length)tbDaXem("");sheetState=null;$("#scrim").hidden=true;$("#sheet").innerHTML=""}
 $("#scrim").onclick=e=>{if(e.target.id==="scrim")closeSheet()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sheetState)closeSheet()});
 function refreshSheet(){const s=sheetState;if(!s)return;if(s.type==="tb")renderTbSheet();else if(s.type==="task")renderTaskSheet(s.id);else if(s.type==="room")renderRoomSheet(s.id);else if(s.type==="staff")renderStaffSheet(s.id);else if(s.type==="bp")renderBoPhanSheet(s.id);else if(s.type==="mb")renderMatBangSheet(s.id);else if(s.type==="bk")renderBookingSheet(s.id)}
