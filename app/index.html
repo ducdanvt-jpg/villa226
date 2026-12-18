@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="226 Villa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script>const FB_BAN="2026-12-18 18:30";</script>
+<script>const FB_BAN="2026-12-19 06:35";</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1111,7 +1111,7 @@ function ganLichDatPhong(el){
   const cp=el.querySelector("#calPrev");if(cp)cp.onclick=()=>shiftM(-1);const cn=el.querySelector("#calNext");if(cn)cn.onclick=()=>shiftM(1);const cw=el.querySelector("#calNow");if(cw)cw.onclick=()=>{calMonth="";render()};}
 function renderTong(){
   const el=$("#tab-tong");const me=myStaff();const mgr=canManageAny();
-  let h=fbDdThe();
+  let h=fbDdThe()+fbNghiThe();
   const vs=VILLAS.slice().sort((a,b)=>(a.thuTu||99)-(b.thuTu||99));
   if(!vs.length)h+='<div class="empty"><b>Chưa có villa nào</b>Vào tab Phòng để thêm villa và phòng.</div>';
   else h+='<div class="vgrid">'+vs.map(v=>{const s=villaSummary(v);
@@ -1140,7 +1140,7 @@ function renderTong(){
   h+='<div class="sec-h"><h2>Nhật ký hôm nay</h2>'+(canWrite!==false?'<button class="btn sm" id="btnNk">+ Ghi</button>':"")+'</div>';
   h+=nk.length?'<div class="card"><ul class="nk">'+nk.slice(0,20).map(nkRow).join("")+'</ul></div>':'<div class="empty"><b>Chưa có ghi chép hôm nay</b>Bàn giao ca, sự vụ, yêu cầu khách: ghi ngay khi phát sinh, không ghi dồn.</div>';
   wantProfiles(nk.map(x=>x.ai));
-  el.innerHTML=h;fbDdGanThe(el);
+  el.innerHTML=h;fbDdGanThe(el);fbNghiGan(el);
   el.querySelectorAll(".vcard").forEach(c=>c.onclick=()=>{villaSel=c.dataset.villa;setTab("phong")});
   el.querySelectorAll(".bpc").forEach(c=>c.onclick=()=>openBoPhan(c.dataset.bp));
   const bmv=el.querySelector("#bnMoiVao");if(bmv)bmv.onclick=()=>setTab("nhanvien");
@@ -1215,11 +1215,11 @@ function renderViec(){
   let h='<div class="bpf"><button class="all'+(fViec.bp?"":" on")+'" data-bpf="">Tất cả</button>'+Object.keys(BO_PHAN).map(k=>{const c=TASKS.filter(t=>bpOf(t)===k&&isOpen(t)).length;return '<button style="--bpc:var(--bp-'+k+')" class="'+(fViec.bp===k?"on":"")+'" data-bpf="'+k+'">'+esc(BO_PHAN[k].ngan)+(c?" "+c:"")+'</button>'}).join("")+'</div>';
   h+='<div class="filters"><select id="fSt">'+opt("mo","Đang mở",fViec.st)+(me?opt("toi","Việc của tôi",fViec.st):"")+opt("chua","Chưa ai nhận",fViec.st)+opt("moi","Mới giao",fViec.st)+opt("dang-lam","Đang làm",fViec.st)+opt("cho-duyet","Chờ duyệt",fViec.st)+opt("xong","Đã xong",fViec.st)+opt("huy","Đã hủy",fViec.st)+opt("all","Tất cả",fViec.st)+'</select><select id="fBp">'+opt("","Mọi bộ phận",fViec.bp)+Object.keys(BO_PHAN).map(k=>opt(k,BO_PHAN[k].ngan,fViec.bp)).join("")+'</select><select id="fVilla">'+opt("","Mọi villa",fViec.villa)+VILLAS.map(v=>opt(v.id,v.ten,fViec.villa)).join("")+'</select><select id="fAi">'+opt("","Mọi người",fViec.ai)+STAFF.map(s=>opt(s.id,s.ten,fViec.ai)).join("")+'</select></div>';
   h+='<div class="sec-h"><h2>'+({mo:"Việc đang mở",toi:"Việc của tôi",chua:"Chưa ai nhận",all:"Tất cả việc"}[fViec.st]||TASK_ST[fViec.st]||"")+(fViec.bp?" · "+esc(bpName(fViec.bp)):"")+'</h2><small>'+list.length+' việc</small></div>';
-  h+=list.length?list.map(taskCard).join(""):'<div class="empty"><b>Không có việc nào</b>'+(canManageAny()?'Bấm "+ Giao việc", hoặc ở tab Bộ phận chọn mẫu việc có sẵn.':'Khi được giao việc, nó hiện ở đây.')+'</div>';
+  h+=fbVBNut();if(VB_BANG)h+=fbKanban();else h+=list.length?list.map(taskCard).join(""):'<div class="empty"><b>Không có việc nào</b>'+(canManageAny()?'Bấm "+ Giao việc", hoặc ở tab Bộ phận chọn mẫu việc có sẵn.':'Khi được giao việc, nó hiện ở đây.')+'</div>';
   el.innerHTML=h;
   el.querySelectorAll("[data-bpf]").forEach(b=>b.onclick=()=>{fViec.bp=b.dataset.bpf;render()});
   $("#fSt").onchange=e=>{fViec.st=e.target.value;render()};$("#fBp").onchange=e=>{fViec.bp=e.target.value;render()};$("#fVilla").onchange=e=>{fViec.villa=e.target.value;render()};$("#fAi").onchange=e=>{fViec.ai=e.target.value;render()};
-  el.querySelectorAll(".task").forEach(c=>c.onclick=()=>openTask(c.dataset.id));
+  el.querySelectorAll(".task").forEach(c=>c.onclick=()=>openTask(c.dataset.id));fbVBGan(el);
 }
 
 /* chi phí nhập tổng theo nhóm, mỗi villa mỗi tháng một tài liệu chiphi/<villa>-<yyyy-mm> (villa "chung" = chi phí chung cả chuỗi). Chỉ giám đốc và Kế toán thấy, nhập */
@@ -3019,6 +3019,215 @@ async function aiLam(id, btn) {
     setTimeout(() => { if (m.lam && m.lam !== "xong") { m.lam = "xong"; m.ketQua = ["Không ghi được: chưa thấy trợ lý báo kết quả sau 3 phút. Mở tab Việc kiểm lại trước khi bấm lại."]; if (m.huy) { m.huy(); m.huy = null; } aiVe(); } }, AI_CHO_MS);
   } catch (e) { console.error(e); btn.disabled = false; toast("Chưa gửi được, thử lại."); }
   aiVe();
+}
+
+/* ---------- Nghỉ phép (19/12/2026, giống app Ngọc Tước và Harmony) ----------
+   Thẻ "Nghỉ phép" ở Tổng quan: hôm nay ai nghỉ, nút Xin nghỉ, đơn của mình, đơn chờ mình duyệt.
+   Người duyệt: giám đốc, chủ app, trưởng bộ phận của người gửi (cả bộ phận kiêm). Không ai tự duyệt đơn của mình.
+   Luật: lùi tối đa 7 ngày (ốm đột xuất báo sau), xin trước tối đa 180 ngày, mỗi đơn tối đa 31 ngày, không trùng đơn khác của mình.
+   Bông báo Zalo cho người duyệt khi có đơn mới và cho người gửi khi có kết quả; báo điểm danh 17:00 không tính người đang nghỉ.
+   Dữ liệu: nghiphep/<id>. Luật kho: khối nghiphep trong firestore.rules. */
+const NP_LOAI = { phep: "Nghỉ phép", om: "Nghỉ ốm", "viec-rieng": "Việc riêng", khac: "Lý do khác" };
+const NP_TT = { "cho-duyet": "Chờ duyệt", "da-duyet": "Đã duyệt", "tu-choi": "Từ chối", "da-rut": "Đã rút", "da-huy": "Đã hủy" };
+let NP = null, NP_NGHE = false;
+const npHom = () => ymd(new Date());
+const npCong = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
+const npSoNgay = (tu, den) => Math.round((new Date(den + "T00:00:00") - new Date(tu + "T00:00:00")) / 86400000) + 1;
+const npDdmm = s => s ? s.slice(8, 10) + "/" + s.slice(5, 7) : "";
+const npKhoang = d => npDdmm(d.tu) + (d.den !== d.tu ? " - " + npDdmm(d.den) : "") + " (" + (d.soNgay || npSoNgay(d.tu, d.den)) + " ngày)";
+const npCo = () => !!(window.FB && FB.fs && !laCdt());
+function npNghe() {
+  if (NP_NGHE || !npCo()) return; NP_NGHE = true;
+  /* đơn còn hiệu lực từ hôm qua trở đi; chỉ đọc lại tài liệu đổi */
+  FB.fs.collection("nghiphep").where("den", ">=", npCong(npHom(), -1)).onSnapshot(s => {
+    NP = s.docs.map(d => d.data()); if (tab === "tong") render(); if (sheetState && sheetState.np) npVeDs();
+  }, e => { console.error("nghỉ phép", e); NP = []; NP_NGHE = false; });
+}
+function npDuyetDuoc(d) {
+  if (!d || d.email === FB.email) return false;
+  if (isMgr()) return true;
+  const me = myStaff(); return !!(me && me.vaiTro === "truong" && bpCuaNguoi(me).includes(d.boPhan));
+}
+/* ai nghỉ hôm nay (đơn đã duyệt), dùng cả ở chỗ khác */
+function npNghiNgay(ngay) { return (NP || []).filter(d => d.trangThai === "da-duyet" && d.tu <= ngay && d.den >= ngay); }
+function fbNghiThe() {
+  if (!npCo()) return "";
+  npNghe();
+  const me = myStaff();
+  if (NP === null) return '<div class="card"><h3>Nghỉ phép</h3><div class="small muted">Đang tải…</div></div>';
+  const hom = npHom();
+  const homNay = npNghiNgay(hom), mai = npNghiNgay(npCong(hom, 1));
+  const choToi = NP.filter(d => d.trangThai === "cho-duyet" && npDuyetDuoc(d)).sort((a, b) => a.tu.localeCompare(b.tu));
+  const cuaToi = me ? NP.filter(d => d.staffId === me.id && ["cho-duyet", "da-duyet"].includes(d.trangThai) && d.den >= hom).sort((a, b) => a.tu.localeCompare(b.tu)) : [];
+  const ten = d => esc(d.ten || staffName(d.staffId) || "?");
+  let h = '<div class="card" id="npThe"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Nghỉ phép</h3><div class="row" style="gap:6px">' +
+    (me ? '<button class="btn sm p" id="npXin">Xin nghỉ</button>' : '') + '<button class="btn sm" id="npDs">Lịch nghỉ</button></div></div>';
+  h += '<div class="small" style="margin-top:8px">Hôm nay nghỉ: ' + (homNay.length ? homNay.map(d => '<b>' + ten(d) + '</b>').join(", ") : '<span class="muted">không ai</span>') +
+    (mai.length ? ' · Ngày mai: ' + mai.map(ten).join(", ") : '') + '</div>';
+  if (choToi.length) {
+    h += '<div class="small" style="margin:10px 0 4px"><b>Chờ bạn duyệt (' + choToi.length + ')</b></div>';
+    for (const d of choToi.slice(0, 6)) h += npDong(d, true);
+    if (choToi.length > 6) h += '<div class="small muted">… bấm Lịch nghỉ để xem hết.</div>';
+  }
+  if (cuaToi.length) {
+    h += '<div class="small" style="margin:10px 0 4px"><b>Đơn của bạn</b></div>';
+    for (const d of cuaToi) h += npDong(d, false);
+  }
+  return h + '</div>';
+}
+function npDong(d, duyet) {
+  const me = myStaff();
+  let nut = "";
+  if (duyet && d.trangThai === "cho-duyet") nut = '<button class="btn sm p" data-npd="' + esc(d.id) + '">Duyệt</button><button class="btn sm" data-npt="' + esc(d.id) + '">Từ chối</button>';
+  else if (duyet && d.trangThai === "da-duyet") nut = '<button class="btn sm" data-nph="' + esc(d.id) + '">Hủy đơn</button>';
+  if (me && d.staffId === me.id && d.trangThai === "cho-duyet") nut += '<button class="btn sm" data-npr="' + esc(d.id) + '">Rút đơn</button>';
+  return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line-2);padding:7px 0;flex-wrap:wrap"><div class="small" style="min-width:0;flex:1 1 200px"><b>' +
+    esc(d.ten || staffName(d.staffId) || "?") + '</b> · ' + esc(npKhoang(d)) + ' · ' + esc(NP_LOAI[d.loai] || d.loai) + ' · <span style="font-weight:600;color:' + (d.trangThai === "da-duyet" ? "var(--ok)" : d.trangThai === "cho-duyet" ? "var(--gold-ink)" : "var(--muted)") + '">' + esc(NP_TT[d.trangThai] || d.trangThai) + '</span>' +
+    (d.lyDo ? '<div class="muted">' + esc(d.lyDo) + '</div>' : '') + (d.tenDuyet ? '<div class="muted">' + esc((d.trangThai === "tu-choi" ? "Từ chối" : d.trangThai === "da-huy" ? "Hủy" : "Duyệt") + " bởi " + d.tenDuyet + (d.ghiChuDuyet ? ": " + d.ghiChuDuyet : "")) + '</div>' : '') +
+    '</div>' + (nut ? '<div class="row" style="gap:6px">' + nut + '</div>' : '') + '</div>';
+}
+function npGanNut(el) {
+  const x = el.querySelector("#npXin"); if (x) x.onclick = npForm;
+  const ds = el.querySelector("#npDs"); if (ds) ds.onclick = npMoDs;
+  el.querySelectorAll("[data-npd]").forEach(b => b.onclick = () => npXuLy(b.dataset.npd, "da-duyet", b));
+  el.querySelectorAll("[data-npt]").forEach(b => b.onclick = () => npXuLy(b.dataset.npt, "tu-choi", b));
+  el.querySelectorAll("[data-nph]").forEach(b => b.onclick = () => npXuLy(b.dataset.nph, "da-huy", b));
+  el.querySelectorAll("[data-npr]").forEach(b => b.onclick = () => twoStep(b, () => npRut(b.dataset.npr)));
+}
+function fbNghiGan(el) { const t = el.querySelector("#npThe"); if (t) npGanNut(t); }
+function npForm() {
+  const me = myStaff(); if (!me) return toast("Tài khoản chưa gắn với hồ sơ nhân viên.");
+  const mai = npCong(npHom(), 1);
+  let h = sheetHead("Xin nghỉ", esc(me.ten || "") + (me.boPhan ? " · " + esc(bpName(me.boPhan)) : ""));
+  h += '<form id="npF"><div class="row" style="gap:10px"><label class="f grow"><span>Từ ngày</span><input type="date" id="npTu" value="' + mai + '" required></label><label class="f grow"><span>Đến ngày</span><input type="date" id="npDen" value="' + mai + '" required></label></div>';
+  h += '<label class="f"><span>Loại</span><select id="npLoai">' + Object.keys(NP_LOAI).map(k => opt(k, NP_LOAI[k], "phep")).join("") + '</select></label>';
+  h += '<label class="f"><span>Lý do *</span><textarea id="npLy" rows="2" maxlength="500" required placeholder="Vd: về quê đám cưới em gái"></textarea></label>';
+  h += '<div class="small muted">Đơn gửi tới trưởng bộ phận và giám đốc duyệt. Ốm đột xuất báo sau được trong 7 ngày.</div>';
+  h += '<div class="acts"><button type="submit" class="btn p">Gửi đơn</button><button type="button" class="btn" id="npHuy">Đóng</button></div></form>';
+  formSheet(h); $("#npHuy").onclick = closeSheet;
+  $("#npTu").onchange = () => { if ($("#npDen").value < $("#npTu").value) $("#npDen").value = $("#npTu").value; };
+  $("#npF").onsubmit = async e => {
+    e.preventDefault();
+    const tu = $("#npTu").value, den = $("#npDen").value, lyDo = $("#npLy").value.trim(), loai = $("#npLoai").value;
+    const loi = npKiem(me, tu, den, lyDo); if (loi) return toast(loi);
+    const id = "np_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const b = e.submitter || $("#npF button[type=submit]"); b.disabled = true;
+    try {
+      await FB.fs.doc("nghiphep/" + id).set({ id, staffId: me.id, ten: me.ten || "", boPhan: me.boPhan || "", email: FB.email, tu, den, soNgay: npSoNgay(tu, den), loai, lyDo, trangThai: "cho-duyet", tao: now(), nguon: "app" });
+      ghiLs({ op: "them", col: "nghiphep", doc: id, loai: "Nghỉ phép", ten: me.ten || "", mota: "Xin nghỉ " + npDdmm(tu) + (den !== tu ? " - " + npDdmm(den) : "") + ", " + NP_LOAI[loai].toLowerCase(), villa: "" });
+      closeSheet(); toast("Đã gửi đơn, chờ duyệt");
+    } catch (er) { console.error(er); b.disabled = false; toast(er && er.code === "permission-denied" ? "Kho chưa cho gửi đơn: tài khoản chưa gắn đúng hồ sơ nhân viên." : "Chưa gửi được, thử lại."); }
+  };
+}
+function npKiem(me, tu, den, lyDo) {
+  if (!tu || !den) return "Chọn ngày nghỉ.";
+  if (den < tu) return "Ngày kết thúc trước ngày bắt đầu.";
+  if (!lyDo) return "Ghi lý do giúp em.";
+  const hom = npHom();
+  if (tu < npCong(hom, -7)) return "Chỉ báo nghỉ lùi tối đa 7 ngày.";
+  if (tu > npCong(hom, 180)) return "Chỉ xin trước tối đa 180 ngày.";
+  if (npSoNgay(tu, den) > 31) return "Mỗi đơn tối đa 31 ngày, chia thành nhiều đơn.";
+  const trung = (NP || []).find(d => d.staffId === me.id && ["cho-duyet", "da-duyet"].includes(d.trangThai) && d.tu <= den && d.den >= tu);
+  if (trung) return "Trùng với đơn " + npKhoang(trung) + " của bạn.";
+  return "";
+}
+async function npXuLy(id, tt, btn) {
+  const d = (NP || []).find(x => x.id === id); if (!d) return;
+  let ghiChu = "";
+  if (tt !== "da-duyet") { ghiChu = (prompt(tt === "tu-choi" ? "Lý do từ chối:" : "Lý do hủy đơn đã duyệt:") || "").trim(); if (!ghiChu) return toast("Cần ghi lý do."); }
+  btn.disabled = true;
+  try {
+    await FB.fs.doc("nghiphep/" + id).update({ trangThai: tt, nguoiDuyet: meId(), tenDuyet: (myStaff() || {}).ten || FB.ten || "", duyetLuc: now(), ghiChuDuyet: ghiChu.slice(0, 300) });
+    ghiLs({ op: "sua", col: "nghiphep", doc: id, loai: "Nghỉ phép", ten: d.ten || "", mota: NP_TT[tt] + " đơn nghỉ " + npKhoang(d) + " của " + (d.ten || ""), villa: "" });
+    toast(NP_TT[tt] + " đơn của " + (d.ten || ""));
+  } catch (e) { console.error(e); btn.disabled = false; toast("Không có quyền hoặc mất mạng, chưa lưu."); }
+}
+async function npRut(id) {
+  try { await FB.fs.doc("nghiphep/" + id).update({ trangThai: "da-rut", rutLuc: now() }); toast("Đã rút đơn"); }
+  catch (e) { console.error(e); toast("Chưa rút được."); }
+}
+/* danh sách đơn: 60 ngày gần đây và sắp tới, lọc theo trạng thái */
+let NP_DS = null, NP_LOC = "con";
+async function npMoDs() {
+  formSheet(sheetHead("Lịch nghỉ", "Đơn 60 ngày gần đây và sắp tới") + '<div class="seg" id="npSeg" style="margin-bottom:10px">' +
+    [["con", "Còn hiệu lực"], ["cho", "Chờ duyệt"], ["het", "Tất cả"]].map(([k, l]) => '<button data-k="' + k + '"' + (k === NP_LOC ? ' class="on"' : '') + '>' + l + '</button>').join("") + '</div><div id="npDsIn"><div class="small muted">Đang tải…</div></div>');
+  sheetState.np = true;
+  $("#npSeg").querySelectorAll("button").forEach(b => b.onclick = () => { NP_LOC = b.dataset.k; $("#npSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); npVeDs(); });
+  try { const s = await FB.fs.collection("nghiphep").where("den", ">=", npCong(npHom(), -60)).get(); NP_DS = s.docs.map(d => d.data()); }
+  catch (e) { console.error(e); NP_DS = NP || []; }
+  npVeDs();
+}
+function npVeDs() {
+  const el = document.getElementById("npDsIn"); if (!el) return;
+  const hom = npHom();
+  const moi = new Map((NP_DS || []).map(d => [d.id, d])); for (const d of NP || []) moi.set(d.id, d);
+  let ds = [...moi.values()];
+  if (NP_LOC === "con") ds = ds.filter(d => ["cho-duyet", "da-duyet"].includes(d.trangThai) && d.den >= hom);
+  else if (NP_LOC === "cho") ds = ds.filter(d => d.trangThai === "cho-duyet");
+  ds.sort((a, b) => NP_LOC === "het" ? b.tu.localeCompare(a.tu) : a.tu.localeCompare(b.tu));
+  el.innerHTML = ds.length ? ds.map(d => npDong(d, npDuyetDuoc(d))).join("") : '<div class="small muted">Không có đơn nào.</div>';
+  npGanNut(el);
+}
+
+/* ---------- Bảng Kanban việc (19/12/2026, giống Kanban liên phòng của app Ngọc Tước và Harmony) ----------
+   Tab Việc có nút chuyển "Danh sách / Bảng". Bảng: 4 cột Mới giao, Đang làm, Chờ duyệt, Xong 7 ngày; giữ bộ lọc villa,
+   người, bộ phận. Dải "Bộ phận đang kẹt" ở trên: trễ hạn, bị trả lại, chờ duyệt quá 24 giờ, nằm yên quá 3 ngày. Chỉ xem,
+   bấm thẻ mở phiếu việc như thường. */
+let VB_BANG = (() => { try { return localStorage.getItem("v226-viec-bang") === "1"; } catch (e) { return false; } })();
+const VB_COT = [["moi", "Mới giao"], ["dang-lam", "Đang làm"], ["cho-duyet", "Chờ duyệt"], ["xong", "Xong 7 ngày"]];
+function vbLucCuoi(t) { const ls = Array.isArray(t.lichSu) ? t.lichSu : []; const x = ls.length ? ls[ls.length - 1].luc : ""; return Date.parse(x || t.capNhat || t.tao || "") || 0; }
+function vbCo(t) {
+  const co = [], bay = Date.now();
+  if (isLate(t)) co.push(["tre", "Trễ hạn"]);
+  if (isOpen(t) && (t.soLanTraLai || 0) > 0) co.push(["tra", "Bị trả lại " + t.soLanTraLai + " lần"]);
+  if (t.trangThai === "cho-duyet" && bay - vbLucCuoi(t) > 86400000) co.push(["duyet", "Chờ duyệt quá 24 giờ"]);
+  if ((t.trangThai === "moi" || t.trangThai === "dang-lam") && bay - vbLucCuoi(t) > 3 * 86400000) co.push(["yen", "Nằm yên quá 3 ngày"]);
+  return co;
+}
+function fbVBNut() {
+  if (!document.getElementById("vbCss")) document.head.insertAdjacentHTML("beforeend", '<style id="vbCss">' +
+    '.vb-nut{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:10px}.vb-nut button{border:0;background:var(--card);padding:7px 14px;font-size:13.5px;font-weight:500;cursor:pointer}.vb-nut button.on{background:var(--brand);color:#fff}' +
+    '.vb-ket{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}.vb-ket .k{flex:none;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bpc,var(--muted));border-radius:10px;padding:7px 10px;font-size:12.5px;cursor:pointer;min-width:120px}.vb-ket .k b{display:block;font-size:13.5px}.vb-ket .k.ok{opacity:.6}' +
+    '.vb{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory}' +
+    '.vb-cot{background:color-mix(in srgb,var(--brand-soft) 45%,var(--bg));border-radius:14px;padding:8px;min-height:120px;scroll-snap-align:start}.vb-cot h4{margin:2px 4px 8px;font-size:13px;display:flex;justify-content:space-between}' +
+    '.kb-the{background:var(--card);border-radius:10px;border-left:4px solid var(--bpc,var(--muted));box-shadow:var(--sh);padding:8px 10px;margin-bottom:8px;cursor:pointer;font-size:13px}.kb-the b{display:block;font-size:13.5px;margin-bottom:2px}.kb-the .m{color:var(--muted);font-size:12px}' +
+    '.kb-co{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin:4px 4px 0 0;background:var(--gold-soft);color:var(--gold-ink)}.kb-co.tre,.kb-co.tra{background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--bad)}' +
+    '@media(max-width:700px){.vb{grid-template-columns:repeat(4,82%)}}</style>');
+  return '<div class="vb-nut"><button data-vb="0"' + (VB_BANG ? "" : ' class="on"') + '>Danh sách</button><button data-vb="1"' + (VB_BANG ? ' class="on"' : "") + '>Bảng</button></div>';
+}
+function vbDs() {
+  const tuan = Date.now() - 7 * 86400000;
+  let ds = TASKS.filter(t => isOpen(t) || (t.trangThai === "xong" && (Date.parse(t.duyetLuc || t.capNhat || "") || 0) > tuan));
+  if (fViec.villa) ds = ds.filter(t => t.villa === fViec.villa);
+  if (fViec.ai) ds = ds.filter(t => t.giaoCho === fViec.ai);
+  return ds;
+}
+function fbKanban() {
+  const all = vbDs();
+  /* dải bộ phận kẹt: tính trên việc đang mở, bỏ lọc bộ phận để luôn so được các bộ phận */
+  const ket = Object.keys(BO_PHAN).map(k => { const mo = all.filter(t => isOpen(t) && bpOf(t) === k); const n = { tre: 0, tra: 0, duyet: 0, yen: 0 }; for (const t of mo) for (const [c] of vbCo(t)) n[c]++; return { k, mo: mo.length, n, tong: n.tre + n.tra + n.duyet + n.yen }; })
+    .filter(x => x.mo).sort((a, b) => b.tong - a.tong);
+  let h = '<div class="vb-ket">';
+  for (const x of ket) {
+    const mo = x.tong ? [x.n.tre && x.n.tre + " trễ", x.n.tra && x.n.tra + " bị trả lại", x.n.duyet && x.n.duyet + " chờ duyệt lâu", x.n.yen && x.n.yen + " nằm yên"].filter(Boolean).join(" · ") : x.mo + " việc, không kẹt";
+    h += '<div class="k' + (x.tong ? "" : " ok") + '" style="--bpc:var(--bp-' + x.k + ')' + (fViec.bp === x.k ? ';outline:2px solid var(--brand)' : '') + '" data-vbbp="' + x.k + '"><b>' + esc(bpName(x.k)) + '</b>' + esc(mo) + '</div>';
+  }
+  h += '</div>';
+  const ds = fViec.bp ? all.filter(t => bpOf(t) === fViec.bp) : all;
+  h += '<div class="vb">' + VB_COT.map(([st, ten]) => {
+    const c = ds.filter(t => t.trangThai === st).sort(sortTask);
+    return '<div class="vb-cot"><h4><span>' + ten + '</span><span class="muted">' + c.length + '</span></h4>' + (c.length ? c.map(t => {
+      const co = vbCo(t);
+      return '<div class="kb-the" style="--bpc:var(--bp-' + esc(bpOf(t)) + ')" data-kb="' + esc(t.id) + '"><b>' + esc(t.tieuDe || "Việc") + '</b><div class="m">' + esc([t.villa ? villaName(t.villa) : "", t.giaoCho ? staffName(t.giaoCho) : "Chưa ai nhận", t.hanXong ? "hạn " + fmtDT(t.hanXong) : ""].filter(Boolean).join(" · ")) + '</div>' +
+        co.map(([k, l]) => '<span class="kb-co ' + k + '">' + esc(l) + '</span>').join("") + '</div>';
+    }).join("") : '<div class="small muted" style="padding:4px">Trống</div>') + '</div>';
+  }).join("") + '</div>';
+  return h;
+}
+function fbVBGan(el) {
+  el.querySelectorAll("[data-vb]").forEach(b => b.onclick = () => { VB_BANG = b.dataset.vb === "1"; try { localStorage.setItem("v226-viec-bang", VB_BANG ? "1" : "0"); } catch (e) {} render(); });
+  el.querySelectorAll("[data-kb]").forEach(c => c.onclick = () => openTask(c.dataset.kb));
+  el.querySelectorAll("[data-vbbp]").forEach(c => c.onclick = () => { fViec.bp = fViec.bp === c.dataset.vbbp ? "" : c.dataset.vbbp; render(); });
 }
 </script>
 </body>
