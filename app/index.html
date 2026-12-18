@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="226 Villa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script>const FB_BAN="2026-12-02 08:56";</script>
+<script>const FB_BAN="2026-12-18 18:30";</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1902,6 +1902,7 @@ function syncMember(staffId,data,oldEmail){
 /* tab "Dữ liệu" (chỉ chủ app và quản lý): sao lưu, nhập dữ liệu, tài khoản. Tách khỏi tab Nhân viên. */
 function fbCoTabDuLieu(){return !!window.FB&&isMgr()&&!laCdt()}
 function fbCapNhatTab(){
+  fbAiNut();
   const bt=document.querySelector('.tabbar button[data-tab="dulieu"]');if(!bt)return;
   const co=fbCoTabDuLieu();bt.hidden=!co;
   if(!co&&tab==="dulieu"){setTab("tong");return}
@@ -2890,6 +2891,134 @@ async function ddThemMang(ev) {
     try { await db.doc("wifi/" + id).set({ id, ten, ip, villa: $("#ddVilla").value, tao: now(), email: FB.email }); closeSheet(); await ddTaiWifi(); ddVeQl(); toast("Đã thêm mạng " + ten); }
     catch (e) { console.error(e); toast("Chưa lưu được."); }
   };
+}
+
+/* ---------- Trợ lý AI (18/12/2026, giống khung Trợ lý AI của app Harmony và Ngọc Tước) ----------
+   Nút "✦ AI" trên đầu trang mở khung chat. Gõ bằng lời thường: hỏi tình hình (việc trễ, villa trống, ai đang làm gì),
+   hoặc nhờ giao việc, đổi hạn, báo xong, đổi trạng thái phòng, ghi đặt phòng...
+   App không có máy chủ riêng nên Bông (máy chính) trả lời: app ghi câu hỏi vào aiHoi/<id>, Bông đọc dữ liệu theo đúng
+   quyền của người hỏi (nhận người theo email đăng nhập), ghi câu trả lời và các ĐỀ XUẤT vào lại tài liệu đó.
+   Đề xuất chỉ được ghi khi người hỏi bấm "Làm": app thêm xacNhan + lam:"cho", Bông kiểm quyền rồi ghi như qua Zalo.
+   Mã phía Bông: tools/tro-ly-agent/src/tro-ly-ai-v226.mjs. Luật kho: khối aiHoi trong firestore.rules. */
+const AI_TIN = [];          /* cuộc trò chuyện, giữ tới khi tải lại trang (đăng xuất là tải lại) */
+const AI_CHO_MS = 180000;   /* quá 3 phút chưa có trả lời thì báo */
+function aiCo() { return !!(window.FB && FB.fs && !laCdt()); }
+function fbAiNut() {
+  let b = document.getElementById("aiNut");
+  if (!b) {
+    const ch = document.getElementById("chuong"); if (!ch) return;
+    document.head.insertAdjacentHTML("beforeend", '<style id="aiCss">' +
+      '.ai-nut{flex:none;height:38px;border-radius:999px;border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));background:var(--gold-soft);color:var(--gold-ink);font-weight:600;font-size:13.5px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;touch-action:manipulation;white-space:nowrap}.ai-nut[hidden]{display:none}' +
+      '.ai-khung{display:flex;flex-direction:column;gap:10px;max-height:58vh;overflow:auto;padding:2px 2px 6px}' +
+      '.ai-b{border-radius:14px;padding:9px 12px;font-size:14px;line-height:1.45;max-width:92%;word-wrap:break-word;white-space:pre-wrap}' +
+      '.ai-toi{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}' +
+      '.ai-ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line-2);border-bottom-left-radius:4px}' +
+      '.ai-ai.cho{color:var(--muted);font-style:italic}.ai-ai.loi{color:var(--bad)}' +
+      '.ai-dx{white-space:normal;margin-top:8px;display:grid;gap:6px}' +
+      '.ai-the{display:flex;gap:8px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:13.5px}' +
+      '.ai-the input{width:18px;height:18px;flex:none;margin-top:1px}.ai-the.cu{opacity:.55}' +
+      '.ai-kq{white-space:normal;margin-top:8px;font-size:13px;display:grid;gap:4px}.ai-kq div{padding-left:10px;border-left:2px solid var(--ok)}.ai-kq div.x{border-left-color:var(--bad)}' +
+      '.ai-form{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.ai-form textarea{flex:1;min-height:44px;max-height:140px;resize:vertical;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--card);color:var(--fg)}' +
+      '@media(max-width:520px){.ai-nut span{display:none}.ai-nut{width:38px;padding:0;justify-content:center}}' +
+      '</style>');
+    b = document.createElement("button");
+    b.type = "button"; b.id = "aiNut"; b.className = "ai-nut"; b.title = "Trợ lý AI: hỏi tình hình, nhờ giao việc, ghi đặt phòng";
+    b.innerHTML = '✦<span> Trợ lý AI</span>';
+    b.onclick = aiMo;
+    ch.parentNode.insertBefore(b, ch);
+  }
+  b.hidden = !aiCo();
+}
+const aiDangMo = () => !!(sheetState && sheetState.ai);
+function aiMoiNhat() { for (let i = AI_TIN.length - 1; i >= 0; i--) { const m = AI_TIN[i]; if (m.r === "a" && m.trangThai === "xong" && (m.deXuat || []).length) return m; } return null; }
+function aiBong(m) {
+  if (m.r === "u") return '<div class="ai-b ai-toi">' + esc(m.t) + '</div>';
+  if (m.trangThai === "loi") return '<div class="ai-b ai-ai loi">' + esc(m.loi || "Có lỗi, thử lại.") + '</div>';
+  if (m.trangThai !== "xong") return '<div class="ai-b ai-ai cho">Trợ lý đang đọc dữ liệu…</div>';
+  let h = '<div class="ai-b ai-ai">' + esc(m.traLoi || "");
+  const dx = m.deXuat || [];
+  if (dx.length) {
+    const cu = m !== aiMoiNhat(), daBam = !!m.lam;
+    h += '<div class="ai-dx">';
+    dx.forEach((d, i) => {
+      const chon = daBam ? (m.xacNhan || []).includes(i) : !cu && !(m.bo || []).includes(i);
+      h += '<label class="ai-the' + (cu && !daBam ? " cu" : "") + '"><input type="checkbox" data-ai="' + esc(m.id) + '" data-i="' + i + '"' + (chon ? " checked" : "") + (daBam || cu ? " disabled" : "") + '><span>' + esc(d.tom || d.hd) + '</span></label>';
+    });
+    h += '</div>';
+    if (m.lam === "xong") h += '<div class="ai-kq">' + (m.ketQua || []).map(s => '<div' + (/^(Chưa|Không) ghi/.test(s) ? ' class="x"' : "") + '>' + esc(s) + '</div>').join("") + '</div>';
+    else if (m.lam) h += '<div class="small muted" style="margin-top:8px">Đang ghi vào app…</div>';
+    else if (cu) h += '<div class="small muted" style="margin-top:6px">Đề xuất cũ, bản mới nhất ở bên dưới.</div>';
+    else h += '<div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="btn p sm" data-ailam="' + esc(m.id) + '">Làm các mục đã chọn</button><span class="small muted">Chưa đúng thì gõ tiếp để sửa.</span></div>';
+  }
+  return h + '</div>';
+}
+function aiVe() {
+  if (!aiDangMo()) return;
+  const k = document.getElementById("aiKhung"); if (!k) return;
+  const ten = (myStaff() && myStaff().ten) || FB.ten || "";
+  k.innerHTML = AI_TIN.length ? AI_TIN.map(aiBong).join("") :
+    '<div class="ai-b ai-ai">Chào ' + esc(ten) + '. Gõ bằng lời thường, em giúp được:\n• hỏi tình hình: việc nào trễ, villa nào trống, ai đang làm gì\n• giao việc, đổi hạn, giao lại, báo xong, duyệt việc\n• đổi trạng thái phòng, ghi hoặc sửa đặt phòng\nEm chỉ soạn sẵn. Bấm "Làm" thì mới ghi vào app, và chỉ làm được việc bạn có quyền.</div>';
+  k.querySelectorAll("[data-ailam]").forEach(b => b.onclick = () => aiLam(b.dataset.ailam, b));
+  k.querySelectorAll("input[data-ai]").forEach(x => x.onchange = () => { const m = AI_TIN.find(y => y.id === x.dataset.ai); if (!m) return; const i = +x.dataset.i; m.bo = (m.bo || []).filter(j => j !== i); if (!x.checked) m.bo.push(i); });
+  k.scrollTop = k.scrollHeight;
+}
+function aiMo() {
+  if (!aiCo()) return;
+  let h = sheetHead("✦ Trợ lý AI", "Bông đọc dữ liệu app theo quyền của bạn");
+  h += '<div class="ai-khung" id="aiKhung" role="log" aria-live="polite"></div>';
+  h += '<form class="ai-form" id="aiForm"><textarea id="aiO" rows="2" maxlength="2000" placeholder="Vd: Giao Tú dọn Vi Ba trước 14h. Hoặc: hôm nay việc nào trễ hạn?" aria-label="Gõ tin cho trợ lý"></textarea><button class="btn p" type="submit" id="aiGui">Gửi</button></form>';
+  formSheet(h); sheetState.ai = true;
+  const o = $("#aiO");
+  $("#aiForm").onsubmit = e => { e.preventDefault(); aiGui(); };
+  o.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !("ontouchstart" in window)) { e.preventDefault(); aiGui(); } });
+  aiVe(); setTimeout(() => o.focus(), 50);
+}
+/* tóm một lượt trợ lý thành chữ để gửi kèm câu sau ("đổi việc 2 cho Lan", "lùi sang mai") */
+function aiTom(m) {
+  if (m.r === "u") return m.t;
+  return [m.traLoi || m.loi || "", ...(m.deXuat || []).map((d, i) => (i + 1) + ". " + (d.tom || d.hd) + (m.lam === "xong" ? ((m.xacNhan || []).includes(i) ? " (đã bấm làm)" : " (bỏ)") : "")), ...(m.ketQua || [])].filter(Boolean).join("\n").slice(0, 1500);
+}
+async function aiGui() {
+  const o = $("#aiO"), nut = $("#aiGui"); if (!o || nut.disabled) return;
+  const t = o.value.trim(); if (t.length < 2) return;
+  const lichSu = AI_TIN.filter(m => m.r === "u" || m.trangThai === "xong").slice(-6).map(m => ({ r: m.r, t: aiTom(m) })).filter(m => m.t);
+  const id = "ai_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const m = { r: "a", id, trangThai: "cho" };
+  AI_TIN.push({ r: "u", t }, m);
+  o.value = ""; nut.disabled = true; aiVe();
+  try {
+    await FB.fs.doc("aiHoi/" + id).set({ id, email: FB.email, uid: "u_" + FB.auth.currentUser.uid, cau: t, lichSu, luc: Date.now(), trangThai: "cho" });
+    aiNghe(m);
+  } catch (e) {
+    console.error(e); m.trangThai = "loi";
+    m.loi = (e && e.code === "permission-denied") ? "Kho dữ liệu chưa mở quyền cho Trợ lý AI (cần đăng luật mới). Báo anh Dần giúp em." : "Chưa gửi được, kiểm tra mạng rồi thử lại.";
+  }
+  nut.disabled = false; aiVe(); if (aiDangMo()) o.focus();
+}
+/* nghe tài liệu của câu hỏi tới khi Bông trả lời xong (và ghi xong nếu đã bấm Làm) */
+function aiNghe(m) {
+  if (m.huy) return;
+  const hetGio = setTimeout(() => { if (m.trangThai !== "xong" && m.trangThai !== "loi") { m.trangThai = "loi"; m.loi = "Trợ lý chưa trả lời (máy chạy Bông có thể đang tắt hoặc bận). Thử lại sau ít phút."; aiVe(); } }, AI_CHO_MS);
+  m.huy = FB.fs.doc("aiHoi/" + m.id).onSnapshot(s => {
+    const d = s.data(); if (!d) return;
+    if (d.trangThai === "cho" || d.trangThai === "dang") { if (m.trangThai !== "loi") m.trangThai = "cho"; }
+    else { clearTimeout(hetGio); Object.assign(m, { trangThai: d.trangThai, traLoi: d.traLoi, loi: d.loi, deXuat: d.deXuat || [], lam: d.lam || m.lam, xacNhan: d.xacNhan || m.xacNhan, ketQua: d.ketQua }); }
+    const xong = (d.trangThai === "xong" || d.trangThai === "loi") && (!d.lam || d.lam === "xong");
+    if (xong && m.huy) { m.huy(); m.huy = null; if (d.lam === "xong" && d.soGhi) toast("Trợ lý đã ghi " + d.soGhi + " mục vào app"); }
+    aiVe();
+  }, e => { console.error(e); clearTimeout(hetGio); m.trangThai = "loi"; m.loi = "Mất kết nối với trợ lý, thử lại."; aiVe(); });
+}
+async function aiLam(id, btn) {
+  const m = AI_TIN.find(x => x.id === id); if (!m || m.lam) return;
+  const chon = [...document.querySelectorAll('#aiKhung input[data-ai="' + id + '"]')].filter(x => x.checked).map(x => +x.dataset.i);
+  if (!chon.length) return toast("Chưa chọn mục nào.");
+  btn.disabled = true;
+  try {
+    await FB.fs.doc("aiHoi/" + id).update({ xacNhan: chon, xacNhanLuc: Date.now(), lam: "cho" });
+    m.lam = "cho"; m.xacNhan = chon; m.huy = null; aiNghe(m);
+    setTimeout(() => { if (m.lam && m.lam !== "xong") { m.lam = "xong"; m.ketQua = ["Không ghi được: chưa thấy trợ lý báo kết quả sau 3 phút. Mở tab Việc kiểm lại trước khi bấm lại."]; if (m.huy) { m.huy(); m.huy = null; } aiVe(); } }, AI_CHO_MS);
+  } catch (e) { console.error(e); btn.disabled = false; toast("Chưa gửi được, thử lại."); }
+  aiVe();
 }
 </script>
 </body>
