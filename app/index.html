@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="226 Villa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script>const FB_BAN="2026-12-19 06:45";</script>
+<script>const FB_BAN="2026-12-19 06:50";</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -954,7 +954,7 @@ function nguoiCan(vid){const ds=STAFF.filter(s=>s.hoatDong!==false);const co=(s,
    1. người đúng bộ phận phụ trách đúng căn; 2. việc vận hành tại căn: người phụ trách căn (nguoiCan);
    3. người đúng bộ phận không gắn căn, ai ít việc mở hơn; 4. bộ phận chưa có ai: giám đốc ít việc mở hơn */
 const BP_CAN=["don-tiep","buong-phong","set-up","ho-boi","an-ninh","bao-tri","dich-vu"];
-function nguoiMacDinh(bp,vid){const ds=STAFF.filter(s=>s.hoatDong!==false&&s.boPhan);const co=(s,b)=>s.boPhan===b||(s.boPhanPhu||[]).includes(b);
+function nguoiMacDinh(bp,vid){const nghi=(typeof npNghiNgay==="function"?npNghiNgay(ymd(new Date())):[]).map(d=>d.staffId);const ds=STAFF.filter(s=>s.hoatDong!==false&&s.boPhan&&!nghi.includes(s.id));const co=(s,b)=>s.boPhan===b||(s.boPhanPhu||[]).includes(b);
   const mo=x=>TASKS.filter(t=>t.giaoCho===x.id&&isOpen(t)).length;const it=a=>a.slice().sort((x,y)=>mo(x)-mo(y)||(x.vaiTro==="nhan-vien"?0:1)-(y.vaiTro==="nhan-vien"?0:1))[0].id;
   if(bp==="ho-boi"&&vid)return nguoiHoBoi(vid,nguoiDonCan(vid));
   if(vid&&(bp==="set-up"||bp==="ho-boi")){const q=ds.find(s=>s.villa===vid&&co(s,"don-tiep"))||ds.find(s=>s.villa===vid&&co(s,"buong-phong"));if(q)return q.id}   /* set-up, hồ bơi: quản gia căn đó (anh Dần chốt 24/10/2026) */
@@ -979,7 +979,7 @@ function ckNguyenCan(rs){const ngu=rs.filter(r=>r.loai==="ngu"),chung=rs.filter(
 /* đổi trạng thái mọi phòng của việc; việc nguyên căn bỏ qua phòng đang có khách, đang bảo trì */
 function taskRoomStatus(t,st,chiKhi){const L=LOAI[t.loai]||{};for(const rid of taskRooms(t)){const r=roomOf(rid);if(!r)continue;if(chiKhi&&r.trangThai!==chiKhi)continue;if(L.nguyenCan&&(r.trangThai==="co-khach"||r.trangThai==="bao-tri"))continue;roomStatus(rid,st)}}
 function roomStatus(roomId,st,boi){const r=roomOf(roomId);if(!r||r.trangThai===st)return;updDoc("rooms/"+roomId,{trangThai:st,capNhat:now(),boi:boi||meId()})}
-function newTask(o){const id=o.id||nid("t");const L=LOAI[o.loai]||LOAI.khac;if(!o.giaoCho){const ai=nguoiMacDinh(o.boPhan||L.bp||"",o.villa||"");if(ai){o={...o,giaoCho:ai};if(o.hd)o.hd+=", giao cho "+staffName(ai)}}const t={id,boPhan:o.boPhan||L.bp||"",villa:o.villa||"",loai:o.loai||"khac",phong:o.phong||"",phongTen:o.phong?roomName(o.phong):"",matBang:o.matBang||"",datPhong:o.datPhong||"",tieuDe:o.tieuDe||L.ten,giaoCho:o.giaoCho||"",hanXong:o.hanXong||"",uuTien:o.uuTien||"thuong",moTa:o.moTa||"",trangThai:"moi",tao:now(),nguoiGiao:laTuDong(o.hd)?TU_DONG:meId(),soLanTraLai:0,lichId:o.lichId||"",checklist:(o.ck||L.ck||[]).map(x=>({t:x,ok:false})),lichSu:[{luc:now(),ai:laTuDong(o.hd)?TU_DONG:meId(),hd:o.hd||("Giao việc"+(o.giaoCho?" cho "+staffName(o.giaoCho):""))}]};if(o.phongs&&o.phongs.length)t.phongs=o.phongs;if(o.mucSuCo)t.mucSuCo=o.mucSuCo;if(o.soAnhGiao)t.soAnhGiao=o.soAnhGiao;setDoc("tasks/"+id,t);return t}
+function newTask(o){const id=o.id||nid("t");const L=LOAI[o.loai]||LOAI.khac;if(!o.giaoCho){const ai=nguoiMacDinh(o.boPhan||L.bp||"",o.villa||"");if(ai){o={...o,giaoCho:ai};if(o.hd)o.hd+=", giao cho "+staffName(ai)}}const t={id,boPhan:o.boPhan||L.bp||"",villa:o.villa||"",loai:o.loai||"khac",phong:o.phong||"",phongTen:o.phong?roomName(o.phong):"",matBang:o.matBang||"",datPhong:o.datPhong||"",tieuDe:o.tieuDe||L.ten,giaoCho:o.giaoCho||"",hanXong:o.hanXong||"",uuTien:o.uuTien||"thuong",moTa:o.moTa||"",trangThai:"moi",tao:now(),nguoiGiao:laTuDong(o.hd)?TU_DONG:meId(),soLanTraLai:0,lichId:o.lichId||"",checklist:(o.ck||L.ck||[]).map(x=>({t:x,ok:false})),lichSu:[{luc:now(),ai:laTuDong(o.hd)?TU_DONG:meId(),hd:o.hd||("Giao việc"+(o.giaoCho?" cho "+staffName(o.giaoCho):""))}]};if(o.phongs&&o.phongs.length)t.phongs=o.phongs;if(o.mucSuCo)t.mucSuCo=o.mucSuCo;if(o.soAnhGiao)t.soAnhGiao=o.soAnhGiao;if(o.yeuCau)t.yeuCau=true;setDoc("tasks/"+id,t);return t}
 function addNhatKy(villa,loai,nd,ca){fbLog("them","nhatky/"+(villa||"chuoi"),{villa:villa||"",loai,nd});const key=(villa||"chuoi")+"_"+ymd(new Date());write("nhatky/"+key,async d=>{const s=await d.get();const cur=s.exists?s.data():{villa:villa||"",ngay:ymd(new Date()),muc:[]};const muc=(cur.muc||[]).slice();muc.push({luc:now(),ai:meId(),loai,ca:ca||"",nd});return d.set({...cur,villa:villa||"",ngay:cur.ngay||ymd(new Date()),muc})})}
 
 /* ---------- việc định kỳ: tạo việc hôm nay từ lịch, id cố định nên nhiều máy cùng tạo cũng chỉ một việc ---------- */
@@ -1111,7 +1111,7 @@ function ganLichDatPhong(el){
   const cp=el.querySelector("#calPrev");if(cp)cp.onclick=()=>shiftM(-1);const cn=el.querySelector("#calNext");if(cn)cn.onclick=()=>shiftM(1);const cw=el.querySelector("#calNow");if(cw)cw.onclick=()=>{calMonth="";render()};}
 function renderTong(){
   const el=$("#tab-tong");const me=myStaff();const mgr=canManageAny();
-  let h=fbDdThe()+fbNghiThe()+fbCnThe();
+  let h=fbDdThe()+fbNghiThe()+fbYcThe()+fbCnThe();
   const vs=VILLAS.slice().sort((a,b)=>(a.thuTu||99)-(b.thuTu||99));
   if(!vs.length)h+='<div class="empty"><b>Chưa có villa nào</b>Vào tab Phòng để thêm villa và phòng.</div>';
   else h+='<div class="vgrid">'+vs.map(v=>{const s=villaSummary(v);
@@ -1140,7 +1140,7 @@ function renderTong(){
   h+='<div class="sec-h"><h2>Nhật ký hôm nay</h2>'+(canWrite!==false?'<button class="btn sm" id="btnNk">+ Ghi</button>':"")+'</div>';
   h+=nk.length?'<div class="card"><ul class="nk">'+nk.slice(0,20).map(nkRow).join("")+'</ul></div>':'<div class="empty"><b>Chưa có ghi chép hôm nay</b>Bàn giao ca, sự vụ, yêu cầu khách: ghi ngay khi phát sinh, không ghi dồn.</div>';
   wantProfiles(nk.map(x=>x.ai));
-  el.innerHTML=h;fbDdGanThe(el);fbNghiGan(el);fbCnGan(el);
+  el.innerHTML=h;fbDdGanThe(el);fbNghiGan(el);fbYcGan(el);fbCnGan(el);
   el.querySelectorAll(".vcard").forEach(c=>c.onclick=()=>{villaSel=c.dataset.villa;setTab("phong")});
   el.querySelectorAll(".bpc").forEach(c=>c.onclick=()=>openBoPhan(c.dataset.bp));
   const bmv=el.querySelector("#bnMoiVao");if(bmv)bmv.onclick=()=>setTab("nhanvien");
@@ -3353,6 +3353,60 @@ function cnSuaForm(bp) {
       ghiLs({ op: d ? "sua" : "them", col: "camnang", doc: bp, loai: "Cẩm nang", ten: cnTen(bp), mota: "Cẩm nang " + cnTen(bp) + " lên bản " + banSo, villa: "" });
       toast("Đã lưu bản " + banSo); cnMo(bp);
     } catch (er) { console.error(er); b.disabled = false; toast(er && er.code === "permission-denied" ? "Bạn không có quyền sửa cẩm nang bộ phận này." : "Chưa lưu được, thử lại."); }
+  };
+}
+
+/* ---------- Yêu cầu liên bộ phận (19/12/2026, giống Phiếu yêu cầu của app Ngọc Tước) ----------
+   Nhân viên thường không có nút Giao việc. Thẻ ở Tổng quan cho họ gửi yêu cầu sang bộ phận khác (Bảo trì sửa vòi,
+   Kho cấp đồ vải...). Yêu cầu là một việc có cờ yeuCau, bộ phận nhận và chưa ai làm (hoặc người mặc định của bộ phận).
+   Bông báo Zalo trưởng bộ phận đó để giao người. Người gửi theo dõi trạng thái ngay trên thẻ. */
+const ycCo = () => !!(window.FB && !laCdt() && myStaff() && canWrite !== false);
+function ycCuaToi() {
+  const me = meId(), moc = Date.now() - 3 * 86400000;
+  return TASKS.filter(t => t.yeuCau && t.nguoiGiao === me && (!["xong", "huy"].includes(t.trangThai) || (Date.parse(t.duyetLuc || t.capNhat || t.tao || "") || 0) > moc))
+    .sort((a, b) => String(b.tao || "").localeCompare(String(a.tao || "")));
+}
+function fbYcThe() {
+  if (!ycCo()) return "";
+  const ds = ycCuaToi();
+  let h = '<div class="card" id="ycThe"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Yêu cầu bộ phận khác</h3><button class="btn sm p" id="ycGui">Gửi yêu cầu</button></div>';
+  if (!ds.length) h += '<div class="small muted" style="margin-top:8px">Cần bộ phận khác giúp (sửa chữa, cấp vật tư, dọn thêm...) thì bấm Gửi yêu cầu. Trưởng bộ phận đó nhận tin Zalo và giao người.</div>';
+  for (const t of ds.slice(0, 6)) {
+    const tt = t.trangThai, mau = tt === "xong" ? "var(--ok)" : tt === "huy" ? "var(--muted)" : "var(--gold-ink)";
+    h += '<div class="task" data-id="' + esc(t.id) + '" style="cursor:pointer;border-top:1px solid var(--line-2);padding:7px 0"><div class="small"><b>' + esc(t.tieuDe) + '</b> · ' + esc(bpName(t.boPhan) || "") +
+      (t.villa ? ' · ' + esc(villaName(t.villa)) : '') + ' · <span style="font-weight:600;color:' + mau + '">' + esc(TASK_ST[tt] || tt) + '</span>' +
+      '<div class="muted">' + (t.giaoCho ? 'Người làm: ' + esc(staffName(t.giaoCho)) : 'Chờ trưởng bộ phận giao người') + (t.hanXong ? ' · cần xong ' + esc(fmtHan(t.hanXong)) : '') + '</div></div></div>';
+  }
+  return h + '</div>';
+}
+function fmtHan(s) { const d = new Date(s); return isNaN(d) ? s : String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + " " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"); }
+function fbYcGan(el) {
+  const t = el.querySelector("#ycThe"); if (!t) return;
+  t.querySelector("#ycGui").onclick = ycForm;
+  t.querySelectorAll(".task").forEach(c => c.onclick = () => openTask(c.dataset.id));
+}
+function ycForm() {
+  const me = myStaff(); if (!me) return toast("Tài khoản chưa gắn với hồ sơ nhân viên.");
+  const cua = bpCuaNguoi(me), bps = Object.keys(BO_PHAN).filter(k => !cua.includes(k)).concat(cua);
+  let h = sheetHead("Gửi yêu cầu", "Gửi sang bộ phận khác, trưởng bộ phận đó sẽ giao người làm");
+  h += '<form id="ycF"><label class="f"><span>Bộ phận nhận *</span><select id="ycBp">' + bps.map(k => opt(k, BO_PHAN[k].ten, "bao-tri")).join("") + '</select></label>';
+  h += '<label class="f"><span>Villa</span><select id="ycVilla">' + opt("", "Không gắn villa", me.villa || "") + VILLAS.map(v => opt(v.id, v.ten, me.villa || "")).join("") + '</select></label>';
+  h += '<label class="f"><span>Cần làm gì *</span><input id="ycTd" maxlength="120" required placeholder="Vd: vòi sen phòng 2 rỉ nước"></label>';
+  h += '<label class="f"><span>Chi tiết</span><textarea id="ycMt" rows="3" maxlength="1000" placeholder="Chỗ nào, tình trạng ra sao, khách có đang ở không"></textarea></label>';
+  h += '<div class="row" style="gap:10px"><label class="f grow"><span>Cần xong trước</span><input type="datetime-local" id="ycHan"></label><label class="f" style="flex:0 0 auto;align-self:end;display:flex;gap:6px;align-items:center;padding-bottom:10px"><input type="checkbox" id="ycGap"> <span style="margin:0">Gấp</span></label></div>';
+  h += '<div class="acts"><button type="submit" class="btn p">Gửi</button><button type="button" class="btn" id="ycHuy">Đóng</button></div></form>';
+  formSheet(h); $("#ycHuy").onclick = closeSheet;
+  $("#ycF").onsubmit = e => {
+    e.preventDefault();
+    const tieuDe = $("#ycTd").value.trim(); if (!tieuDe) return toast("Ghi cần làm gì giúp em.");
+    const hanV = $("#ycHan").value, han = hanV ? new Date(hanV) : null;
+    if (han && han.getTime() < Date.now() - 60000) return toast("Hạn đã qua rồi.");
+    const boPhan = $("#ycBp").value, villa = $("#ycVilla").value;
+    try {
+      const t = newTask({ boPhan, villa, loai: "khac", tieuDe, moTa: $("#ycMt").value.trim(), uuTien: $("#ycGap").checked ? "cao" : "thuong", hanXong: han ? han.toISOString() : "", yeuCau: true, hd: "Gửi yêu cầu từ " + (bpName(me.boPhan) || "bộ phận khác") });
+      ghiLs({ op: "them", col: "tasks", doc: t.id, loai: "Yêu cầu", ten: tieuDe, mota: "Yêu cầu gửi " + bpName(boPhan), villa });
+      closeSheet(); toast(t.giaoCho ? "Đã gửi, " + staffName(t.giaoCho) + " nhận việc" : "Đã gửi " + bpName(boPhan));
+    } catch (er) { console.error(er); toast("Chưa gửi được, thử lại."); }
   };
 }
 </script>
