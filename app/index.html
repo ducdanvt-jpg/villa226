@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="226 Villa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<script>const FB_BAN="2026-12-19 06:35";</script>
+<script>const FB_BAN="2026-12-19 06:45";</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1111,7 +1111,7 @@ function ganLichDatPhong(el){
   const cp=el.querySelector("#calPrev");if(cp)cp.onclick=()=>shiftM(-1);const cn=el.querySelector("#calNext");if(cn)cn.onclick=()=>shiftM(1);const cw=el.querySelector("#calNow");if(cw)cw.onclick=()=>{calMonth="";render()};}
 function renderTong(){
   const el=$("#tab-tong");const me=myStaff();const mgr=canManageAny();
-  let h=fbDdThe()+fbNghiThe();
+  let h=fbDdThe()+fbNghiThe()+fbCnThe();
   const vs=VILLAS.slice().sort((a,b)=>(a.thuTu||99)-(b.thuTu||99));
   if(!vs.length)h+='<div class="empty"><b>Chưa có villa nào</b>Vào tab Phòng để thêm villa và phòng.</div>';
   else h+='<div class="vgrid">'+vs.map(v=>{const s=villaSummary(v);
@@ -1140,7 +1140,7 @@ function renderTong(){
   h+='<div class="sec-h"><h2>Nhật ký hôm nay</h2>'+(canWrite!==false?'<button class="btn sm" id="btnNk">+ Ghi</button>':"")+'</div>';
   h+=nk.length?'<div class="card"><ul class="nk">'+nk.slice(0,20).map(nkRow).join("")+'</ul></div>':'<div class="empty"><b>Chưa có ghi chép hôm nay</b>Bàn giao ca, sự vụ, yêu cầu khách: ghi ngay khi phát sinh, không ghi dồn.</div>';
   wantProfiles(nk.map(x=>x.ai));
-  el.innerHTML=h;fbDdGanThe(el);fbNghiGan(el);
+  el.innerHTML=h;fbDdGanThe(el);fbNghiGan(el);fbCnGan(el);
   el.querySelectorAll(".vcard").forEach(c=>c.onclick=()=>{villaSel=c.dataset.villa;setTab("phong")});
   el.querySelectorAll(".bpc").forEach(c=>c.onclick=()=>openBoPhan(c.dataset.bp));
   const bmv=el.querySelector("#bnMoiVao");if(bmv)bmv.onclick=()=>setTab("nhanvien");
@@ -2957,7 +2957,7 @@ function aiVe() {
   const k = document.getElementById("aiKhung"); if (!k) return;
   const ten = (myStaff() && myStaff().ten) || FB.ten || "";
   k.innerHTML = AI_TIN.length ? AI_TIN.map(aiBong).join("") :
-    '<div class="ai-b ai-ai">Chào ' + esc(ten) + '. Gõ bằng lời thường, em giúp được:\n• hỏi tình hình: việc nào trễ, villa nào trống, ai đang làm gì\n• giao việc, đổi hạn, giao lại, báo xong, duyệt việc\n• đổi trạng thái phòng, ghi hoặc sửa đặt phòng\nEm chỉ soạn sẵn. Bấm "Làm" thì mới ghi vào app, và chỉ làm được việc bạn có quyền.</div>';
+    '<div class="ai-b ai-ai">Chào ' + esc(ten) + '. Gõ bằng lời thường, em giúp được:\n• hỏi tình hình: việc nào trễ, villa nào trống, ai đang làm gì\n• giao việc, đổi hạn, giao lại, báo xong, duyệt việc\n• đổi trạng thái phòng, ghi hoặc sửa đặt phòng\n• xin nghỉ, duyệt nghỉ; hỏi quy trình theo cẩm nang bộ phận\nEm chỉ soạn sẵn. Bấm "Làm" thì mới ghi vào app, và chỉ làm được việc bạn có quyền.</div>';
   k.querySelectorAll("[data-ailam]").forEach(b => b.onclick = () => aiLam(b.dataset.ailam, b));
   k.querySelectorAll("input[data-ai]").forEach(x => x.onchange = () => { const m = AI_TIN.find(y => y.id === x.dataset.ai); if (!m) return; const i = +x.dataset.i; m.bo = (m.bo || []).filter(j => j !== i); if (!x.checked) m.bo.push(i); });
   k.scrollTop = k.scrollHeight;
@@ -3228,6 +3228,132 @@ function fbVBGan(el) {
   el.querySelectorAll("[data-vb]").forEach(b => b.onclick = () => { VB_BANG = b.dataset.vb === "1"; try { localStorage.setItem("v226-viec-bang", VB_BANG ? "1" : "0"); } catch (e) {} render(); });
   el.querySelectorAll("[data-kb]").forEach(c => c.onclick = () => openTask(c.dataset.kb));
   el.querySelectorAll("[data-vbbp]").forEach(c => c.onclick = () => { fViec.bp = fViec.bp === c.dataset.vbbp ? "" : c.dataset.vbbp; render(); });
+}
+
+/* ---------- Cẩm nang theo bộ phận (19/12/2026, giống Cẩm nang của app Ngọc Tước và Harmony) ----------
+   camnang/<bộ phận> (cả "chung"): {bp, noiDung, banSo, capNhat, tenSua, emailSua}. Giám đốc, quản lý và trưởng
+   bộ phận đó sửa được; mỗi lần lưu tăng banSo nên ai cũng phải đọc lại bản mới.
+   camnangdoc/<bp>__<staffId>: {bp, staffId, ten, email, banSo, luc}: người đó đã đọc tới bản nào. */
+let CN = null, CN_DOC = null, CN_NGHE = false, CN_XEM = "", CN_DS_DOC = null;
+const cnCo = () => !!(window.FB && FB.fs && !laCdt());
+const cnTen = (bp) => bp === "chung" ? "Quy tắc chung" : bpName(bp);
+let CN_DOC_AI = "";
+function cnNghe() {
+  if (!cnCo()) return;
+  if (!CN_NGHE) { CN_NGHE = true; FB.fs.collection("camnang").onSnapshot(s => { CN = {}; s.docs.forEach(d => CN[d.id] = d.data()); cnVe(); }, e => { console.error("cẩm nang", e); CN = {}; CN_NGHE = false; }); }
+  /* hồ sơ nhân viên có thể tải sau lần vẽ đầu: nghe "đã đọc" khi biết mình là ai */
+  const me = myStaff();
+  if (me && CN_DOC_AI !== me.id) { CN_DOC_AI = me.id; FB.fs.collection("camnangdoc").where("staffId", "==", me.id).onSnapshot(s => { CN_DOC = {}; s.docs.forEach(d => { const x = d.data(); CN_DOC[x.bp] = x.banSo || 0; }); cnVe(); }, e => { console.error("cẩm nang đã đọc", e); CN_DOC = {}; CN_DOC_AI = ""; }); }
+}
+function cnVe() { if (tab === "tong" && !(sheetState && sheetState.cnSua)) render(); if (sheetState && sheetState.cn) cnVeSheet(); }
+function cnCuaToi() { const me = myStaff(); return ["chung"].concat(me ? bpCuaNguoi(me) : []); }
+function cnSuaDuoc(bp) {
+  if (isMgr()) return true;
+  if (bp === "chung") return false;
+  const me = myStaff(); return !!(me && me.vaiTro === "truong" && bpCuaNguoi(me).includes(bp));
+}
+const cnChuaDoc = (bp) => { const d = CN && CN[bp]; return !!(d && myStaff() && (CN_DOC || {})[bp] !== d.banSo); };
+function fbCnThe() {
+  if (!cnCo()) return "";
+  cnNghe();
+  if (CN === null) return "";
+  const ds = cnCuaToi().filter(bp => CN[bp]);
+  if (!ds.length && !isMgr()) return "";
+  const chua = ds.filter(cnChuaDoc);
+  let h = '<div class="card" id="cnThe"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Cẩm nang</h3><button class="btn sm' + (chua.length ? ' p' : '') + '" id="cnMo">Mở cẩm nang</button></div>';
+  h += '<div class="small" style="margin-top:8px">' + (ds.length ? ds.map(bp => esc(cnTen(bp)) + (cnChuaDoc(bp) ? ' <b style="color:var(--gold-ink)">(bản ' + CN[bp].banSo + ' chưa đọc)</b>' : ' <span style="color:var(--ok)">✓</span>')).join(" · ") : '<span class="muted">Chưa có cẩm nang nào.</span>') + '</div>';
+  return h + '</div>';
+}
+function fbCnGan(el) { const b = el.querySelector("#cnMo"); if (b) b.onclick = () => cnMo(cnCuaToi().find(cnChuaDoc) || ""); }
+/* chữ cẩm nang: "## Tiêu đề", "- ý", "1. bước", [CORE]/[FLEX]; còn lại là đoạn văn */
+function cnHtml(t) {
+  let h = "", ds = "";
+  const dong = () => { if (ds) { h += "</" + ds + ">"; ds = ""; } };
+  const nhan = s => esc(s).replace(/\[(CORE|FLEX)\]/g, (m, k) => '<span style="font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:' + (k === "CORE" ? "var(--navy,#14547A);color:#fff" : "var(--line-2);color:var(--muted)") + '">' + k + '</span>');
+  for (const r of String(t || "").split("\n")) {
+    const s = r.trim();
+    if (!s) { dong(); continue; }
+    let m;
+    if ((m = s.match(/^#{1,3}\s+(.*)/))) { dong(); h += '<h4 style="margin:14px 0 6px">' + nhan(m[1]) + '</h4>'; }
+    else if ((m = s.match(/^[-*]\s+(.*)/))) { if (ds !== "ul") { dong(); h += '<ul style="margin:0 0 6px;padding-left:20px">'; ds = "ul"; } h += '<li style="margin:3px 0">' + nhan(m[1]) + '</li>'; }
+    else if ((m = s.match(/^\d+[.)]\s+(.*)/))) { if (ds !== "ol") { dong(); h += '<ol style="margin:0 0 6px;padding-left:22px">'; ds = "ol"; } h += '<li style="margin:3px 0">' + nhan(m[1]) + '</li>'; }
+    else { dong(); h += '<p style="margin:6px 0">' + nhan(s) + '</p>'; }
+  }
+  dong(); return h;
+}
+function cnMo(bp) {
+  CN_XEM = bp || cnCuaToi().find(x => CN && CN[x]) || "chung"; CN_DS_DOC = null;
+  formSheet(sheetHead("Cẩm nang bộ phận", "Đọc kỹ rồi bấm xác nhận đã đọc") + '<label class="f"><span>Bộ phận</span><select id="cnChon"></select></label><div id="cnIn"></div>');
+  sheetState.cn = true;
+  $("#cnChon").onchange = () => { CN_XEM = $("#cnChon").value; CN_DS_DOC = null; cnVeSheet(); };
+  cnVeSheet();
+}
+function cnVeSheet() {
+  const el = document.getElementById("cnIn"), chon = document.getElementById("cnChon"); if (!el || !chon) return;
+  const cua = cnCuaToi(), tat = ["chung"].concat(Object.keys(BO_PHAN));
+  const thu = cua.concat(tat.filter(x => !cua.includes(x)));
+  chon.innerHTML = thu.map(bp => '<option value="' + esc(bp) + '"' + (bp === CN_XEM ? " selected" : "") + '>' + esc(cnTen(bp)) + (CN && CN[bp] ? (cnChuaDoc(bp) && cua.includes(bp) ? " (chưa đọc)" : "") : " (chưa có)") + '</option>').join("");
+  const d = CN && CN[CN_XEM], me = myStaff(), sua = cnSuaDuoc(CN_XEM);
+  let h = "";
+  if (!d) h += '<div class="small muted" style="margin:10px 0">Bộ phận này chưa có cẩm nang.</div>';
+  else {
+    h += '<div class="small muted" style="margin:6px 0 4px">Bản ' + d.banSo + (d.capNhat ? ' · sửa ' + esc(String(d.capNhat).slice(0, 10).split("-").reverse().join("/")) : '') + (d.tenSua ? ' bởi ' + esc(d.tenSua) : '') + '</div>';
+    h += '<div style="border:1px solid var(--line-2);border-radius:12px;padding:6px 14px 10px;background:var(--card,#fff)">' + cnHtml(d.noiDung) + '</div>';
+  }
+  h += '<div class="acts" style="flex-wrap:wrap">';
+  if (d && me) h += (CN_DOC || {})[CN_XEM] === d.banSo ? '<span class="small" style="color:var(--ok);align-self:center">✓ Bạn đã đọc bản ' + d.banSo + '</span>' : '<button class="btn p" id="cnDoc">Tôi đã đọc bản ' + d.banSo + '</button>';
+  if (sua) h += '<button class="btn" id="cnSua">' + (d ? "Sửa" : "Soạn cẩm nang") + '</button>';
+  h += '<button class="btn" id="cnDong">Đóng</button></div>';
+  if (d && sua) h += '<div id="cnAi" style="margin-top:12px"></div>';
+  el.innerHTML = h;
+  $("#cnDong").onclick = closeSheet;
+  const bDoc = $("#cnDoc"); if (bDoc) bDoc.onclick = () => cnDaDoc(CN_XEM, bDoc);
+  const bSua = $("#cnSua"); if (bSua) bSua.onclick = () => cnSuaForm(CN_XEM);
+  if (d && sua) cnAiDaDoc(CN_XEM);
+}
+async function cnDaDoc(bp, btn) {
+  const me = myStaff(), d = CN && CN[bp]; if (!me || !d) return;
+  btn.disabled = true;
+  try {
+    await FB.fs.doc("camnangdoc/" + bp + "__" + me.id).set({ bp, staffId: me.id, ten: me.ten || "", email: FB.email, banSo: d.banSo, luc: now() });
+    (CN_DOC = CN_DOC || {})[bp] = d.banSo; toast("Đã ghi nhận bạn đọc " + cnTen(bp)); cnVeSheet();
+  } catch (e) { console.error(e); btn.disabled = false; toast("Chưa ghi được: tài khoản chưa gắn hồ sơ nhân viên hoặc mất mạng."); }
+}
+/* ai trong bộ phận đã đọc bản mới nhất (chỉ người sửa được mới thấy) */
+async function cnAiDaDoc(bp) {
+  const el = document.getElementById("cnAi"); if (!el) return;
+  if (CN_DS_DOC === null) {
+    el.innerHTML = '<div class="small muted">Đang tải ai đã đọc…</div>';
+    try { const s = await FB.fs.collection("camnangdoc").where("bp", "==", bp).get(); CN_DS_DOC = {}; s.docs.forEach(x => { const v = x.data(); CN_DS_DOC[v.staffId] = v.banSo; }); }
+    catch (e) { console.error(e); CN_DS_DOC = {}; }
+    if (bp !== CN_XEM) return;
+  }
+  const d = CN && CN[bp]; if (!d || !document.getElementById("cnAi")) return;
+  const nv = STAFF.filter(s => s.hoatDong !== false && (bp === "chung" ? !!s.boPhan : bpCuaNguoi(s).includes(bp)));
+  const doc = nv.filter(s => CN_DS_DOC[s.id] === d.banSo), chua = nv.filter(s => CN_DS_DOC[s.id] !== d.banSo);
+  document.getElementById("cnAi").innerHTML = '<div class="small"><b>Đã đọc bản ' + d.banSo + ': ' + doc.length + '/' + nv.length + '</b></div>' +
+    (chua.length ? '<div class="small muted" style="margin-top:4px">Chưa đọc: ' + chua.map(s => esc(s.ten || "?")).join(", ") + '</div>' : '');
+}
+function cnSuaForm(bp) {
+  const d = CN && CN[bp];
+  let h = sheetHead((d ? "Sửa" : "Soạn") + " cẩm nang", esc(cnTen(bp)) + (d ? " · đang là bản " + d.banSo : ""));
+  h += '<form id="cnF"><label class="f"><span>Nội dung</span><textarea id="cnNd" rows="16" maxlength="20000" style="font-family:inherit;line-height:1.5">' + esc(d ? d.noiDung : "## Mục tiêu\n\n## Tiêu chuẩn bắt buộc\n- [CORE] \n\n## Các bước thực hiện\n1. \n\n## Điểm kiểm soát\n- ") + '</textarea></label>';
+  h += '<div class="small muted">Viết "## " đầu dòng cho tiêu đề, "- " cho ý, "1. " cho bước. Lưu xong thành bản mới, mọi người trong bộ phận phải đọc lại.</div>';
+  h += '<div class="acts"><button type="submit" class="btn p">Lưu bản mới</button><button type="button" class="btn" id="cnHuy">Hủy</button></div></form>';
+  formSheet(h); sheetState.cnSua = true;
+  $("#cnHuy").onclick = () => cnMo(bp);
+  $("#cnF").onsubmit = async e => {
+    e.preventDefault();
+    const noiDung = $("#cnNd").value.replace(/\r/g, "").trim(); if (!noiDung) return toast("Nội dung đang trống.");
+    if (d && noiDung === d.noiDung) return toast("Chưa sửa gì.");
+    const b = e.submitter || $("#cnF button[type=submit]"); b.disabled = true;
+    const banSo = d ? (d.banSo || 0) + 1 : 1;
+    try {
+      await FB.fs.doc("camnang/" + bp).set({ bp, noiDung, banSo, capNhat: now(), tenSua: (myStaff() || {}).ten || FB.ten || "", emailSua: FB.email });
+      ghiLs({ op: d ? "sua" : "them", col: "camnang", doc: bp, loai: "Cẩm nang", ten: cnTen(bp), mota: "Cẩm nang " + cnTen(bp) + " lên bản " + banSo, villa: "" });
+      toast("Đã lưu bản " + banSo); cnMo(bp);
+    } catch (er) { console.error(er); b.disabled = false; toast(er && er.code === "permission-denied" ? "Bạn không có quyền sửa cẩm nang bộ phận này." : "Chưa lưu được, thử lại."); }
+  };
 }
 </script>
 </body>
